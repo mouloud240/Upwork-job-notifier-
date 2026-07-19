@@ -1,0 +1,6 @@
+dump/
+.env.*
+.env
+docs/
+agent/
+
