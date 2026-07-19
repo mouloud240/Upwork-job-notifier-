@@ -1,0 +1,15 @@
+.git
+.gitignore
+.ignore
+*.md
+docs/
+agent/
+dump/
+.env*
+bin/
+tmp/
+compose.yaml
+docker-compose.yml
+air.toml
+Makefile
+config.yaml

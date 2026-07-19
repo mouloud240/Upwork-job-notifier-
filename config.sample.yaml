@@ -1,0 +1,52 @@
+# Upwork Job Tracker — Sample Configuration
+#
+# Set CONFIG_PATH environment variable to point to this file.
+# Reload on SIGHUP without restarting the process.
+
+# Poll interval in seconds (default: 300, range: 2–3600)
+poll_interval_seconds: 300
+
+# Upwork RSS feed URL
+feed_url: "https://www.upwork.com/ab/feed/jobs/rss?q=golang"
+
+# Matching rules — evaluated in order for every new job
+rules:
+  - name: "go-jobs"
+    keywords:
+      - "go"
+      - "golang"
+    exclude_keywords:
+      - "senior"
+      - "staff"
+    max_age: "24h"
+    # max_proposals: 15     # optional — skip if more than this many proposals
+    notifiers:
+      - "telegram"
+      - "email"
+
+  - name: "react-jobs"
+    keywords:
+      - "react"
+      - "nextjs"
+      - "typescript"
+    exclude_keywords:
+      - "senior"
+    max_age: "48h"
+    notifiers:
+      - "email"
+
+# Notification channels
+notifiers:
+  # Email via SMTP
+  email:
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    username: "you@gmail.com"
+    password: "your-app-password"
+    from: "upwork-tracker@example.com"
+    to: "you@gmail.com"
+
+  # Telegram Bot
+  telegram:
+    bot_token: "123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
+    chat_id: "123456789"

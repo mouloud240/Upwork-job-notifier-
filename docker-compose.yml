@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  upwork-tracker:
+    build: .
+    container_name: upwork-tracker
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/etc/upwork-tracker/config.yaml:ro
+      - data:/data
+    environment:
+      - CONFIG_PATH=/etc/upwork-tracker/config.yaml
+
+volumes:
+  data:
