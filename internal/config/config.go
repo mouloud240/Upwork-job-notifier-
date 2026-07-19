@@ -78,6 +78,15 @@ func (m *Manager) Load(path string) error {
 	return nil
 }
 
+func (m *Manager) LoadRaw(cfg Config) error {
+	cfg.applyDefaults()
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	m.cfg.Store(&cfg)
+	return nil
+}
+
 func (m *Manager) Reload(path string) error {
 	cfg, err := ParseFile(path)
 	if err != nil {
