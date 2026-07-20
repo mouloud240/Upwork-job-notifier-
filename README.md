@@ -4,10 +4,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mouloud/upwork-tracker/releases"><img src="https://img.shields.io/github/v/release/mouloud/upwork-tracker?style=flat-square" alt="GitHub release"></a>
-  <a href="https://github.com/mouloud/upwork-tracker/blob/main/LICENSE"><img src="https://img.shields.io/github/license/mouloud/upwork-tracker?style=flat-square" alt="License: MIT"></a>
-  <a href="https://github.com/mouloud/upwork-tracker"><img src="https://img.shields.io/github/go-mod/go-version/mouloud/upwork-tracker?style=flat-square" alt="Go version"></a>
-  <a href="https://goreportcard.com/report/github.com/mouloud/upwork-tracker"><img src="https://goreportcard.com/badge/github.com/mouloud/upwork-tracker?style=flat-square" alt="Go Report Card"></a>
+  <a href="https://github.com/mouloud240/Upwork-job-notifier/releases"><img src="https://img.shields.io/github/v/release/mouloud/upwork-tracker?style=flat-square" alt="GitHub release"></a>
+  <a href="https://github.com/mouloud240/Upwork-job-notifier/blob/main/LICENSE"><img src="https://img.shields.io/github/license/mouloud/upwork-tracker?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/mouloud240/Upwork-job-notifier"><img src="https://img.shields.io/github/go-mod/go-version/mouloud/upwork-tracker?style=flat-square" alt="Go version"></a>
+  <a href="https://goreportcard.com/report/github.com/mouloud/upwork-tracker"><img src="https://goreportcard.com/badge/github.com/mouloud240/Upwork-job-notifier?style=flat-square" alt="Go Report Card"></a>
 </p>
 
 # Upwork Job Tracker
