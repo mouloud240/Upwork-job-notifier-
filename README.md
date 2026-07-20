@@ -1,8 +1,7 @@
 <p align="center">
-  <!-- LOGO_SPACE: replace with your logo -->
-  <br><br>
+  <img src="./public/logo.png" alt="Gopher holding upwork logo" width="800">
+<br></br>
 </p>
-
 # Upwork Job Tracker
 
 A self-hosted Go service that polls the Upwork GraphQL API for new job postings, matches them against your keyword rules, and dispatches notifications to email and/or Telegram — built for freelancers who want to be first to apply.
