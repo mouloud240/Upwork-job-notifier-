@@ -11,6 +11,7 @@ import (
 )
 
 const jobsBucket = "jobs"
+const authBucket = "auth"
 
 type Store interface {
 	IsNew(ctx context.Context, jobID string) (bool, error)
@@ -28,13 +29,15 @@ func NewBoltStore(path string) (*BoltStore, error) {
 		return nil, fmt.Errorf("open bolt database at %s: %w", path, err)
 	}
 
-	err = db.Update(func(tx *bolt.Tx) error {
-		_, err := tx.CreateBucketIfNotExists([]byte(jobsBucket))
-		return err
-	})
-	if err != nil {
-		db.Close()
-		return nil, fmt.Errorf("create bucket %s: %w", jobsBucket, err)
+	for _, bucket := range []string{jobsBucket, authBucket} {
+		err = db.Update(func(tx *bolt.Tx) error {
+			_, err := tx.CreateBucketIfNotExists([]byte(bucket))
+			return err
+		})
+		if err != nil {
+			db.Close()
+			return nil, fmt.Errorf("create bucket %s: %w", bucket, err)
+		}
 	}
 
 	return &BoltStore{db: db}, nil
@@ -78,6 +81,10 @@ func (s *BoltStore) MarkProcessed(ctx context.Context, jobID string, job model.J
 
 func (s *BoltStore) Close() error {
 	return s.db.Close()
+}
+
+func (s *BoltStore) DB() *bolt.DB {
+	return s.db
 }
 
 func (s *BoltStore) Path() string {

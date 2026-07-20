@@ -1,0 +1,24 @@
+{
+  "data": {
+    "marketplaceJobPostingsContents": [
+      {
+        "id": "~01abc123",
+        "title": "Looking for Go Developer to build REST API",
+        "description": "We need a Go developer to build a REST API with authentication and PostgreSQL integration.",
+        "publishedDateTime": "2026-07-15T10:30:00Z"
+      },
+      {
+        "id": "~02def456",
+        "title": "Senior React Developer needed for Dashboard",
+        "description": "Looking for a senior React developer with TypeScript experience to build a complex dashboard.",
+        "publishedDateTime": "2026-07-15T09:00:00Z"
+      },
+      {
+        "id": "~03ghi789",
+        "title": "Golang microservices architecture consultant",
+        "description": "Need help designing a microservices architecture in Go. Must have experience with Kubernetes.",
+        "publishedDateTime": "2026-07-14T22:00:00Z"
+      }
+    ]
+  }
+}

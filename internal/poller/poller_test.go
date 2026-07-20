@@ -74,7 +74,11 @@ func newTestConfigManager() *config.Manager {
 	m := config.NewManager(nil)
 	err := m.LoadRaw(config.Config{
 		PollIntervalSeconds: 5,
-		FeedURL:             "https://example.com/rss",
+		Upwork: config.Upwork{
+			ClientID:     "test-id",
+			ClientSecret: "test-secret",
+			SearchQuery:  "golang",
+		},
 		Rules: []config.Rule{
 			{
 				Name:          "test-rule",

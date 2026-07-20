@@ -11,7 +11,9 @@ func TestParseFile_ValidConfig(t *testing.T) {
 
 	data := `
 poll_interval_seconds: 120
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go", "golang"]
@@ -42,12 +44,14 @@ notifiers:
 	}
 }
 
-func TestParseFile_MissingFeedURL(t *testing.T) {
+func TestParseFile_MissingClientID(t *testing.T) {
 	tmp := t.TempDir()
 	path := tmp + "/config.yaml"
 
 	data := `
 poll_interval_seconds: 120
+upwork:
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -67,7 +71,7 @@ notifiers:
 
 	_, err := ParseFile(path)
 	if err == nil {
-		t.Fatal("expected error for missing feed_url, got nil")
+		t.Fatal("expected error for missing upwork.client_id, got nil")
 	}
 }
 
@@ -76,7 +80,9 @@ func TestParseFile_DefaultInterval(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -119,7 +125,9 @@ func TestParseFile_IntervalClamping(t *testing.T) {
 			path := tmp + "/" + tt.name + ".yaml"
 			data := `
 poll_interval_seconds: ` + itoa(tt.input) + `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -152,7 +160,9 @@ func TestParseFile_MaxAgeValidation(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -182,7 +192,9 @@ func TestParseFile_ValidMaxAge(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -215,7 +227,9 @@ func TestParseFile_MissingNotifierConfig(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -244,7 +258,9 @@ func TestParseFile_AtLeastOneRule(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules: []
 notifiers:
   email:
@@ -270,7 +286,9 @@ func TestParseFile_UnknownNotifier(t *testing.T) {
 	path := tmp + "/config.yaml"
 
 	data := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]
@@ -321,7 +339,9 @@ func TestManager_ReloadKeepOldOnError(t *testing.T) {
 	invalidPath := tmp + "/invalid.yaml"
 
 	validData := `
-feed_url: "https://example.com/rss"
+upwork:
+  client_id: "test-id"
+  client_secret: "test-secret"
 rules:
   - name: "go-jobs"
     keywords: ["go"]

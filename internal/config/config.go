@@ -19,9 +19,17 @@ const (
 
 type Config struct {
 	PollIntervalSeconds int       `yaml:"poll_interval_seconds"`
-	FeedURL             string    `yaml:"feed_url"`
+	Upwork              Upwork    `yaml:"upwork"`
 	Rules               []Rule    `yaml:"rules"`
 	Notifiers           Notifiers `yaml:"notifiers"`
+}
+
+type Upwork struct {
+	ClientID     string `yaml:"client_id"`
+	ClientSecret string `yaml:"client_secret"`
+	RefreshToken string `yaml:"refresh_token"`
+	SearchQuery  string `yaml:"search_query"`
+	GraphQLURL   string `yaml:"graphql_url"`
 }
 
 type Rule struct {
@@ -154,13 +162,19 @@ func (c *Config) applyDefaults() {
 	if c.PollIntervalSeconds > maxPollInterval {
 		c.PollIntervalSeconds = maxPollInterval
 	}
+	if c.Upwork.GraphQLURL == "" {
+		c.Upwork.GraphQLURL = "https://api.upwork.com/graphql"
+	}
 }
 
 func (c *Config) Validate() error {
 	var errs []error
 
-	if c.FeedURL == "" {
-		errs = append(errs, errors.New("feed_url is required"))
+	if c.Upwork.ClientID == "" {
+		errs = append(errs, errors.New("upwork.client_id is required"))
+	}
+	if c.Upwork.ClientSecret == "" {
+		errs = append(errs, errors.New("upwork.client_secret is required"))
 	}
 
 	if len(c.Rules) == 0 {

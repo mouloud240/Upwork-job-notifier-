@@ -2,10 +2,12 @@ package fetcher
 
 import (
 	"context"
-	"encoding/xml"
+	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -16,112 +18,181 @@ type Fetcher interface {
 	Fetch(ctx context.Context) ([]model.Job, error)
 }
 
-type RSSFetcher struct {
-	client  *http.Client
-	feedURL string
+type HTTPClient interface {
+	Do(req *http.Request) (*http.Response, error)
+	PostForm(url string, data string) (*http.Response, error)
 }
 
-func NewRSSFetcher(feedURL string) *RSSFetcher {
-	return &RSSFetcher{
-		client:  &http.Client{Timeout: 30 * time.Second},
-		feedURL: feedURL,
+type defaultHTTPClient struct {
+	client *http.Client
+}
+
+func defaultHTTPClientInstance() *http.Client {
+	return &http.Client{Timeout: 30 * time.Second}
+}
+
+func (d *defaultHTTPClient) Do(req *http.Request) (*http.Response, error) {
+	return d.client.Do(req)
+}
+
+func (d *defaultHTTPClient) PostForm(urlStr string, data string) (*http.Response, error) {
+	form, _ := url.ParseQuery(data)
+	var b strings.Builder
+	for k, vs := range form {
+		for _, v := range vs {
+			b.WriteString(url.QueryEscape(k))
+			b.WriteString("=")
+			b.WriteString(url.QueryEscape(v))
+			b.WriteString("&")
+		}
 	}
-}
+	body := strings.TrimRight(b.String(), "&")
 
-func NewRSSFetcherWithClient(feedURL string, client *http.Client) *RSSFetcher {
-	return &RSSFetcher{
-		client:  client,
-		feedURL: feedURL,
-	}
-}
-
-func (f *RSSFetcher) Fetch(ctx context.Context) ([]model.Job, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.feedURL, nil)
+	req, err := http.NewRequest(http.MethodPost, urlStr, io.NopCloser(strings.NewReader(body)))
 	if err != nil {
-		return nil, fmt.Errorf("create request: %w", err)
+		return nil, err
 	}
-
-	resp, err := f.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("fetch feed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read response body: %w", err)
-	}
-
-	return parseRSS(body)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return d.client.Do(req)
 }
 
-func parseRSS(data []byte) ([]model.Job, error) {
-	var feed rssFeed
-	if err := xml.Unmarshal(data, &feed); err != nil {
-		return nil, fmt.Errorf("parse RSS XML: %w", err)
+type GraphQLFetcher struct {
+	tokenMgr    *TokenManager
+	searchQuery string
+	graphqlURL  string
+	logger      *slog.Logger
+	maxPages    int
+}
+
+func NewGraphQLFetcher(tokenMgr *TokenManager, searchQuery, graphqlURL string, logger *slog.Logger) *GraphQLFetcher {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	return &GraphQLFetcher{
+		tokenMgr:    tokenMgr,
+		searchQuery: searchQuery,
+		graphqlURL:  graphqlURL,
+		logger:      logger,
+		maxPages:    5,
+	}
+}
+
+func (f *GraphQLFetcher) Fetch(ctx context.Context) ([]model.Job, error) {
+	accessToken, orgID, err := f.tokenMgr.EnsureValidToken()
+	if err != nil {
+		return nil, fmt.Errorf("ensure token: %w", err)
 	}
 
-	jobs := make([]model.Job, 0, len(feed.Channel.Items))
-	for _, item := range feed.Channel.Items {
-		postedAt, err := parseRSSDate(item.PubDate)
+	jobIDs, err := f.searchAll(ctx, accessToken, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("search jobs: %w", err)
+	}
+
+	if len(jobIDs) == 0 {
+		return nil, nil
+	}
+
+	contents, err := f.fetchContents(ctx, accessToken, orgID, jobIDs)
+	if err != nil {
+		return nil, fmt.Errorf("fetch contents: %w", err)
+	}
+
+	jobs := make([]model.Job, 0, len(contents))
+	for _, c := range contents {
+		job := c.toJob(f.searchQuery)
+
+		propCount, err := f.fetchProposalCount(ctx, accessToken, orgID, c.ID)
 		if err != nil {
-			postedAt = time.Time{}
+			f.logger.Warn("failed to fetch proposal count", "job_id", c.ID, "error", err)
+		} else {
+			job.ProposalCount = propCount
 		}
 
-		proposals := -1
-		if item.Proposals != nil {
-			proposals = *item.Proposals
-		}
-
-		jobs = append(jobs, model.Job{
-			ID:            strings.TrimSpace(item.GUID),
-			Title:         strings.TrimSpace(item.Title),
-			Description:   strings.TrimSpace(item.Description),
-			URL:           strings.TrimSpace(item.Link),
-			PostedAt:      postedAt,
-			ProposalCount: proposals,
-		})
+		jobs = append(jobs, job)
 	}
 
 	return jobs, nil
 }
 
-var rssDateFormats = []string{
-	time.RFC1123Z,
-	time.RFC1123,
-	time.RFC822Z,
-	time.RFC822,
-	"Mon, 02 Jan 2006 15:04:05 -0700",
-	"Mon, 02 Jan 2006 15:04:05 MST",
-}
+func (f *GraphQLFetcher) searchAll(ctx context.Context, accessToken, orgID string) ([]string, error) {
+	var allIDs []string
+	after := ""
+	page := 0
 
-func parseRSSDate(s string) (time.Time, error) {
-	for _, f := range rssDateFormats {
-		if t, err := time.Parse(f, s); err == nil {
-			return t, nil
+	for page < f.maxPages {
+		page++
+		f.logger.Debug("graphql search page", "page", page, "after", after)
+
+		query := buildSearchQuery(f.searchQuery, 50, after)
+		resp, err := executeGraphQL(f.tokenMgr.client, f.graphqlURL, accessToken, orgID, query)
+		if err != nil {
+			return nil, err
 		}
+
+		var data searchData
+		if err := json.Unmarshal(resp.Data, &data); err != nil {
+			return nil, fmt.Errorf("decode search response: %w", err)
+		}
+
+		for _, edge := range data.MarketplaceJobPostingsSearch.Edges {
+			allIDs = append(allIDs, edge.Node.ID)
+		}
+
+		if !data.MarketplaceJobPostingsSearch.PageInfo.HasNextPage {
+			break
+		}
+		after = data.MarketplaceJobPostingsSearch.PageInfo.EndCursor
 	}
-	return time.Time{}, fmt.Errorf("unable to parse date: %s", s)
+
+	f.logger.Debug("graphql search complete", "total_ids", len(allIDs))
+	return allIDs, nil
 }
 
-type rssFeed struct {
-	XMLName xml.Name  `xml:"rss"`
-	Channel rssChannel `xml:"channel"`
+func (f *GraphQLFetcher) fetchContents(ctx context.Context, accessToken, orgID string, ids []string) ([]jobContent, error) {
+	var allContents []jobContent
+
+	for i := 0; i < len(ids); i += 50 {
+		end := i + 50
+		if end > len(ids) {
+			end = len(ids)
+		}
+		batch := ids[i:end]
+
+		query := buildContentsQuery(batch)
+		resp, err := executeGraphQL(f.tokenMgr.client, f.graphqlURL, accessToken, orgID, query)
+		if err != nil {
+			return nil, err
+		}
+
+		var wrapper struct {
+			MarketplaceJobPostingsContents []jobContent `json:"marketplaceJobPostingsContents"`
+		}
+		if err := json.Unmarshal(resp.Data, &wrapper); err != nil {
+			return nil, fmt.Errorf("decode contents response: %w", err)
+		}
+
+		allContents = append(allContents, wrapper.MarketplaceJobPostingsContents...)
+	}
+	return allContents, nil
 }
 
-type rssChannel struct {
-	Items []rssItem `xml:"item"`
-}
+func (f *GraphQLFetcher) fetchProposalCount(ctx context.Context, accessToken, orgID, jobID string) (int, error) {
+	query := buildActivityQuery(jobID)
+	resp, err := executeGraphQL(f.tokenMgr.client, f.graphqlURL, accessToken, orgID, query)
+	if err != nil {
+		return -1, err
+	}
 
-type rssItem struct {
-	Title       string `xml:"title"`
-	Link        string `xml:"link"`
-	Description string `xml:"description"`
-	GUID        string `xml:"guid"`
-	PubDate     string `xml:"pubDate"`
-	Proposals   *int   `xml:"http://www.upwork.com/rss proposals"`
+	var data activityStatData
+	if err := json.Unmarshal(resp.Data, &data); err != nil {
+		return -1, fmt.Errorf("decode activity response: %w", err)
+	}
+
+	if data.MarketplaceJobPosting != nil &&
+		data.MarketplaceJobPosting.ActivityStat != nil &&
+		data.MarketplaceJobPosting.ActivityStat.ProposalsCount != nil {
+		return *data.MarketplaceJobPosting.ActivityStat.ProposalsCount, nil
+	}
+
+	return -1, nil
 }

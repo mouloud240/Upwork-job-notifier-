@@ -6,8 +6,14 @@
 # Poll interval in seconds (default: 300, range: 2–3600)
 poll_interval_seconds: 300
 
-# Upwork RSS feed URL
-feed_url: "https://www.upwork.com/ab/feed/jobs/rss?q=golang"
+# Upwork GraphQL API credentials
+# Run `upwork-tracker auth` to obtain refresh_token via OAuth PKCE flow.
+upwork:
+  client_id: "YOUR_CLIENT_ID"
+  client_secret: "YOUR_CLIENT_SECRET"
+  refresh_token: ""           # set after running `upwork-tracker auth`
+  search_query: "golang"      # Upwork search query (e.g. "golang OR typescript -senior")
+  graphql_url: "https://api.upwork.com/graphql"
 
 # Matching rules — evaluated in order for every new job
 rules:

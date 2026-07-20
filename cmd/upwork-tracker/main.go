@@ -50,7 +50,24 @@ func main() {
 	}
 	defer boltStore.Close()
 
-	feedFetcher := fetcher.NewRSSFetcher(cfg.FeedURL)
+	tokenMgr := fetcher.NewTokenManager(
+		boltStore.DB(),
+		cfg.Upwork.ClientID,
+		cfg.Upwork.ClientSecret,
+		cfg.Upwork.GraphQLURL,
+		logger,
+	)
+
+	if cfg.Upwork.RefreshToken != "" {
+		tokenMgr.SeedRefreshToken(cfg.Upwork.RefreshToken)
+	}
+
+	feedFetcher := fetcher.NewGraphQLFetcher(
+		tokenMgr,
+		cfg.Upwork.SearchQuery,
+		cfg.Upwork.GraphQLURL,
+		logger,
+	)
 
 	notifierMap := buildNotifiers(cfg, logger)
 
@@ -77,7 +94,8 @@ func main() {
 	}()
 
 	logger.Info("upwork-tracker starting",
-		"feed_url", cfg.FeedURL,
+		"search_query", cfg.Upwork.SearchQuery,
+		"graphql_url", cfg.Upwork.GraphQLURL,
 		"interval", cfg.PollIntervalSeconds,
 		"rules", len(cfg.Rules),
 	)

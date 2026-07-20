@@ -1,0 +1,10 @@
+{
+  "data": {
+    "marketplaceJobPosting": {
+      "id": "~01abc123",
+      "activityStat": {
+        "proposalsCount": 5
+      }
+    }
+  }
+}
