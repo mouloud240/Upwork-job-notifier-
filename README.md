@@ -1,6 +1,7 @@
 
-[Logo]("public/logo.png") 
-# Upwork Job Tracker
+<p align="center">
+  <img src="./public/logo.png" alt="Logo Preview" width="800">
+</p># Upwork Job Tracker
 
 A self-hosted Go service that polls the Upwork GraphQL API for new job postings, matches them against user-defined keyword rules, and dispatches notifications to email and/or Telegram.
 
