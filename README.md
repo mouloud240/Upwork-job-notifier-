@@ -7,9 +7,7 @@
   <a href="https://github.com/mouloud240/Upwork-job-notifier/releases"><img src="https://img.shields.io/github/v/release/mouloud240/Upwork-job-notifier?style=flat-square" alt="GitHub release"></a>
   <a href="https://github.com/mouloud240/Upwork-job-notifier/blob/main/LICENSE"><img src="https://img.shields.io/github/license/mouloud240/Upwork-job-notifier?style=flat-square" alt="License: MIT"></a>
   <a href="https://github.com/mouloud240/Upwork-job-notifier"><img src="https://img.shields.io/github/go-mod/go-version/mouloud240/Upwork-job-notifier?style=flat-square" alt="Go version"></a>
-  <a href="https://goreportcard.com/report/github.com/mouloud240/Upwork-job-notifier"><img src="https://goreportcard.com/badge/github.com/mouloud240/Upwork-job-notifier?style=flat-square" alt="Go Report Card"></a>
-</p>
-
+  
 # Upwork Job Tracker
 
 A self-hosted Go service that polls the Upwork GraphQL API for new job postings, matches them against your keyword rules, and dispatches notifications to email and/or Telegram — built for freelancers who want to be first to apply.
