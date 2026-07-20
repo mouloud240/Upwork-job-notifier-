@@ -1,18 +1,15 @@
-
 <p align="center">
-  <img src="./public/logo.png" alt="Logo Preview" width="800">
+  <!-- LOGO_SPACE: replace with your logo -->
+  <br><br>
 </p>
-
-
 
 # Upwork Job Tracker
 
-
-A self-hosted Go service that polls the Upwork GraphQL API for new job postings, matches them against user-defined keyword rules, and dispatches notifications to email and/or Telegram.
+A self-hosted Go service that polls the Upwork GraphQL API for new job postings, matches them against your keyword rules, and dispatches notifications to email and/or Telegram — built for freelancers who want to be first to apply.
 
 ## Features
 
-- **GraphQL API polling** — uses Upwork's official GraphQL API with OAuth 2.0 PKCE flow
+- **GraphQL API polling** — uses Upwork's official GraphQL API with OAuth 2.0 PKCE (freelancer account)
 - **Keyword matching** — case-insensitive substring matching per rule, with exclude keywords
 - **Age filtering** — skip jobs older than a configurable duration (e.g. `24h`, `48h`)
 - **Proposal count filtering** — skip jobs with too many existing proposals
@@ -26,7 +23,8 @@ A self-hosted Go service that polls the Upwork GraphQL API for new job postings,
 ### Prerequisites
 
 - Go 1.22+
-- An Upwork developer application (client ID + secret) with the **Read marketplace Job Postings** permission
+- An Upwork developer application (client ID + secret) registered in the [Upwork Developer Center](https://www.upwork.com/developer)
+- Permission scope: **Read marketplace Job Postings**
 
 ### 1. Clone and build
 
@@ -38,19 +36,26 @@ go build -o bin/upwork-tracker ./cmd/upwork-tracker
 
 ### 2. Configure
 
-Copy the sample config and fill in your credentials:
-
 ```bash
 cp config.sample.yaml config.yaml
 ```
 
+Edit `config.yaml` and set your `client_id`, `client_secret`, and `search_query`.
+
 ### 3. Authenticate with Upwork
+
+Uses PKCE OAuth — works with any freelancer account:
 
 ```bash
 ./bin/upwork-tracker auth config.yaml
 ```
 
-This opens a browser for PKCE OAuth. After authorizing, your refresh token is stored in the local database. Copy the printed `refresh_token` value into `config.yaml`.
+This opens a browser for authorization. After granting access, your tokens are stored locally and the refresh token is printed. Copy it into `config.yaml`:
+
+```yaml
+upwork:
+  refresh_token: "the-printed-token"
+```
 
 ### 4. Run
 
@@ -77,42 +82,68 @@ See [`config.sample.yaml`](config.sample.yaml) for a fully documented example.
 | `client_id` | Yes | OAuth application client ID |
 | `client_secret` | Yes | OAuth application client secret |
 | `refresh_token` | No | Populated by `upwork-tracker auth` command |
-| `search_query` | Yes | Upwork search query (e.g. `golang OR typescript`) |
+| `search_query` | Yes | Upwork search query (e.g. `golang OR typescript -senior`) |
 | `graphql_url` | No | Defaults to `https://api.upwork.com/graphql` |
 
 ### `rules[]`
 
+Each rule defines what to match and where to send it. Rules use OR logic for keywords — matching **any** keyword triggers the rule (unless an exclude keyword matches).
+
 | Field | Required | Description |
 |-------|----------|-------------|
 | `name` | Yes | Human-readable rule name |
-| `keywords` | Yes | Case-insensitive substring matches (OR logic) |
-| `exclude_keywords` | No | If any match, the job is skipped |
+| `keywords` | Yes | Case-insensitive substring matches |
+| `exclude_keywords` | No | If any match, the entire rule is skipped |
 | `max_age` | No | Skip jobs older than this Go duration (e.g. `"24h"`) |
 | `max_proposals` | No | Skip jobs with more than this many proposals |
-| `notifiers` | Yes | List of notifier names to dispatch to |
+| `notifiers` | Yes | List of notifier names (`email`, `telegram`, or both) |
+
+**Example:** Send Go jobs to Telegram, React jobs to email:
+
+```yaml
+rules:
+  - name: "go"
+    keywords: ["go", "golang"]
+    exclude_keywords: ["senior", "staff"]
+    max_age: "24h"
+    max_proposals: 15
+    notifiers: ["telegram"]
+
+  - name: "react"
+    keywords: ["react", "nextjs", "typescript"]
+    exclude_keywords: ["senior"]
+    notifiers: ["email", "telegram"]
+```
 
 ### `notifiers`
 
-Each notifier is configured by name (currently `email` and `telegram`).
+| Channel | Required fields |
+|---------|----------------|
+| `email` | `smtp_host`, `smtp_port`, `username`, `password`, `from`, `to` |
+| `telegram` | `bot_token`, `chat_id` |
 
 ## Architecture
 
 ```
-Upwork GraphQL API → GraphQLFetcher → Poller (interval timer)
-                                        │
-                          ┌─────────────┼─────────────┐
-                          ▼             ▼             ▼
-                       Fetcher       Matcher      Dispatcher
-                          │             │             │
-                          ▼             ▼             ▼
-                      model.Job    []config.Rule   []notifier.INotifier
-                          │             │             │
-                          └─────┬───────┘      ┌──────┴──────┐
-                                │              ▼             ▼
-                                │        EmailNotifier  TelegramNotifier
-                                ▼
-                           BoltStore
-                        (dedup + tokens)
+Upwork GraphQL API  →  GraphQLFetcher  →  Poller (interval timer)
+                                              │
+                           ┌──────────────────┼──────────────────┐
+                           ▼                  ▼                  ▼
+                       searchIDs         fetchContents       fetchActivity
+                           │                  │                  │
+                           ▼                  ▼                  ▼
+                       job IDs[]          titles+descs      proposal counts
+                           │                  │                  │
+                           └──────────────────┴──────────────────┘
+                                              │
+                                              ▼
+                                         model.Job
+                                              │
+                           ┌──────────────────┼──────────────────┐
+                           ▼                  ▼                  ▼
+                       Dedup Store      Keyword Matcher    Notifier Dispatch
+                      (BoltDB jobs)    (age+proposals     (email, telegram)
+                                        +keywords)
 ```
 
 ### Package layout
@@ -122,8 +153,8 @@ cmd/upwork-tracker/     # Entry point, signal handlers, auth CLI
 internal/
   config/                # YAML parsing, validation, atomic hot-reload
   model/                 # Shared Job struct
-  store/                 # BoltDB-backed dedup + auth token persistence
-  fetcher/               # GraphQL API client, OAuth token manager
+  store/                 # BoltDB: job dedup + OAuth token persistence
+  fetcher/               # GraphQL API client + OAuth token manager
   matcher/               # Keyword + age + proposal-count rule matching
   notifier/              # INotifier interface, EmailNotifier, TelegramNotifier
   poller/                # Orchestration: fetch → dedup → match → dispatch
@@ -133,7 +164,7 @@ internal/
 
 ```bash
 make dev          # Hot-reload via air
-make test         # Run all tests
+make test         # Run all tests (61 tests)
 make lint         # golangci-lint
 make build        # Build binary
 make docker-build # Build Docker image

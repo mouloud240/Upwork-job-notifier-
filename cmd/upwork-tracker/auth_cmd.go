@@ -169,51 +169,8 @@ func runAuth() {
 	}
 
 	fmt.Println("Tokens stored in database.")
-
-	fetchAndStoreOrgID(db, tr.AccessToken, cfg.Upwork.GraphQLURL)
-
 	fmt.Println("\nUpdate your config.yaml with:")
 	fmt.Printf("  refresh_token: \"%s\"\n", tr.RefreshToken)
-}
-
-func fetchAndStoreOrgID(db *bolt.DB, accessToken, graphqlURL string) {
-	query := `{"query":"{ companySelector { items { title organizationId } } }"}`
-	req, _ := http.NewRequest(http.MethodPost, graphqlURL, strings.NewReader(query))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+accessToken)
-
-	client := &http.Client{Timeout: 15 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return
-	}
-	defer resp.Body.Close()
-
-	body, _ := io.ReadAll(resp.Body)
-	var result struct {
-		Data struct {
-			CompanySelector struct {
-				Items []struct {
-					Title          string `json:"title"`
-					OrganizationID string `json:"organizationId"`
-				} `json:"items"`
-			} `json:"companySelector"`
-		} `json:"data"`
-	}
-	json.Unmarshal(body, &result)
-
-	if len(result.Data.CompanySelector.Items) > 0 {
-		orgID := result.Data.CompanySelector.Items[0].OrganizationID
-		db.Update(func(tx *bolt.Tx) error {
-			b := tx.Bucket([]byte("auth"))
-			if b == nil {
-				return nil
-			}
-			b.Put([]byte("org_id"), []byte(orgID))
-			return nil
-		})
-		fmt.Printf("Organization ID stored: %s (%s)\n", orgID, result.Data.CompanySelector.Items[0].Title)
-	}
 }
 
 func findDBPath() string {
