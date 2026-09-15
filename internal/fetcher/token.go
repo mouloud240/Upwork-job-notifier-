@@ -23,26 +23,24 @@ const (
 )
 
 type TokenManager struct {
-	db          *bolt.DB
-	clientID    string
-	clientSec   string
-	graphqlURL  string
-	client      HTTPClient
-	logger      *slog.Logger
-	mu          sync.Mutex
+	db        *bolt.DB
+	clientID  string
+	clientSec string
+	client    HTTPClient
+	logger    *slog.Logger
+	mu        sync.Mutex
 }
 
-func NewTokenManager(db *bolt.DB, clientID, clientSecret, graphqlURL string, logger *slog.Logger) *TokenManager {
+func NewTokenManager(db *bolt.DB, clientID, clientSecret string, logger *slog.Logger) *TokenManager {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &TokenManager{
-		db:         db,
-		clientID:   clientID,
-		clientSec:  clientSecret,
-		graphqlURL: graphqlURL,
-		client:     &defaultHTTPClient{client: defaultHTTPClientInstance()},
-		logger:     logger,
+		db:        db,
+		clientID:  clientID,
+		clientSec: clientSecret,
+		client:    &defaultHTTPClient{client: defaultHTTPClientInstance()},
+		logger:    logger,
 	}
 }
 

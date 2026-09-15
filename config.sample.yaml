@@ -6,14 +6,14 @@
 # Poll interval in seconds (default: 300, range: 2–3600)
 poll_interval_seconds: 300
 
-# Upwork GraphQL API credentials
+# Upwork MCP server + search query
 # Run `upwork-tracker auth` to obtain refresh_token via OAuth PKCE flow.
 upwork:
   client_id: "YOUR_CLIENT_ID"
   client_secret: "YOUR_CLIENT_SECRET"
   refresh_token: ""           # set after running `upwork-tracker auth`
-  search_query: "golang"      # Upwork search query (e.g. "golang OR typescript -senior")
-  graphql_url: "https://api.upwork.com/graphql"
+  search_query: "golang"      # MCP job search query (e.g. "golang", 1-3 title words)
+  mcp_server_url: "https://mcp.upwork.com/mcp"
 
 # Matching rules — evaluated in order for every new job
 rules:

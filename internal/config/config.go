@@ -29,7 +29,7 @@ type Upwork struct {
 	ClientSecret string `yaml:"client_secret"`
 	RefreshToken string `yaml:"refresh_token"`
 	SearchQuery  string `yaml:"search_query"`
-	GraphQLURL   string `yaml:"graphql_url"`
+	MCPServerURL string `yaml:"mcp_server_url"`
 }
 
 type Rule struct {
@@ -162,8 +162,8 @@ func (c *Config) applyDefaults() {
 	if c.PollIntervalSeconds > maxPollInterval {
 		c.PollIntervalSeconds = maxPollInterval
 	}
-	if c.Upwork.GraphQLURL == "" {
-		c.Upwork.GraphQLURL = "https://api.upwork.com/graphql"
+	if c.Upwork.MCPServerURL == "" {
+		c.Upwork.MCPServerURL = "https://mcp.upwork.com/mcp"
 	}
 }
 

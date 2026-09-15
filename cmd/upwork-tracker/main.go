@@ -54,7 +54,6 @@ func main() {
 		boltStore.DB(),
 		cfg.Upwork.ClientID,
 		cfg.Upwork.ClientSecret,
-		cfg.Upwork.GraphQLURL,
 		logger,
 	)
 
@@ -62,10 +61,10 @@ func main() {
 		tokenMgr.SeedRefreshToken(cfg.Upwork.RefreshToken)
 	}
 
-	feedFetcher := fetcher.NewGraphQLFetcher(
+	feedFetcher := fetcher.NewMCPFetcher(
 		tokenMgr,
 		cfg.Upwork.SearchQuery,
-		cfg.Upwork.GraphQLURL,
+		cfg.Upwork.MCPServerURL,
 		logger,
 	)
 
@@ -95,7 +94,7 @@ func main() {
 
 	logger.Info("upwork-tracker starting",
 		"search_query", cfg.Upwork.SearchQuery,
-		"graphql_url", cfg.Upwork.GraphQLURL,
+		"mcp_server", cfg.Upwork.MCPServerURL,
 		"interval", cfg.PollIntervalSeconds,
 		"rules", len(cfg.Rules),
 	)
